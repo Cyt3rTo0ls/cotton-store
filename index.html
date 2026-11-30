@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/hero/img-1285.webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/styles.css?v=3">
   <script>document.documentElement.classList.add('js');</script>
   <script>
     // Los enlaces antiguos del catálogo ahora viven en catalogo.html
@@ -211,6 +211,10 @@
               <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg>
               Canal VIP
             </a>
+            <button class="btn btn-outline-light sorteo-btn" type="button" id="sorteoOpen" aria-haspopup="dialog" aria-controls="sorteoModal" aria-expanded="false">
+              <span class="sorteo-ping" aria-hidden="true"></span>
+              Sorteo navideño
+            </button>
           </div>
           <dl class="hero-stats">
             <div><dt>Drop</dt><dd>2026</dd></div>
@@ -496,7 +500,165 @@
   </a>
 
 
+  <!-- Sorteo navideño -->
+  <div class="sorteo" id="sorteoModal" hidden>
+    <div class="sorteo-backdrop" data-sorteo-close aria-hidden="true"></div>
+    <div class="sorteo-panel" role="dialog" aria-modal="true" aria-labelledby="sorteoTitle" aria-describedby="sorteoSub">
+      <div class="sorteo-top">
+        <p class="sorteo-brand">Cotton Store <span>•</span> San Felipe, Yaracuy</p>
+        <button class="sorteo-close" id="sorteoClose" type="button" aria-label="Cerrar el sorteo">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <div class="sorteo-scroll">
+        <header class="sorteo-head">
+          <p class="sorteo-eyebrow"><span class="sorteo-ping" aria-hidden="true"></span> Drop navideño · 2026</p>
+          <h2 id="sorteoTitle">Sorteo<br><span class="sorteo-outline">Navideño</span> 2026</h2>
+          <p class="sorteo-sub" id="sorteoSub">Dale play a tus estrenos con Cotton Store</p>
+        </header>
+
+        <section class="sorteo-section" aria-labelledby="sorteoPrizesTitle">
+          <div class="sorteo-section-head">
+            <h3 id="sorteoPrizesTitle">Los premios</h3>
+            <span>03 ganadores</span>
+          </div>
+
+          <div class="sorteo-prizes">
+            <article class="sorteo-prize sorteo-prize-main">
+              <div class="sorteo-prize-media">
+                <img class="sorteo-ps5" src="assets/img/sorteo/ps5-slim.webp" alt="PlayStation 5 Slim Digital con mando DualSense" width="675" height="900" loading="lazy" decoding="async">
+                <span class="sorteo-tag">1er ganador</span>
+              </div>
+              <div class="sorteo-prize-body">
+                <span class="sorteo-num">01</span>
+                <div>
+                  <h4>PS5 Slim Digital</h4>
+                  <p>Consola digital + mando</p>
+                  <a class="sorteo-credit" href="https://commons.wikimedia.org/wiki/File:PlayStation_5_and_DualSense_with_transparent_background.png" target="_blank" rel="noopener">Foto: Wikimedia Commons · CC BY-SA 4.0</a>
+                </div>
+              </div>
+            </article>
+
+            <article class="sorteo-prize">
+              <div class="sorteo-prize-media sorteo-prize-outfit">
+                <img src="assets/img/catalog/franelas/alicradaimg-1701.webp" alt="Franela estampada del catálogo" width="600" height="750" loading="lazy" decoding="async">
+                <img src="assets/img/catalog/pantalones/baggyflare-jean.webp" alt="Pantalón baggy del catálogo" width="600" height="750" loading="lazy" decoding="async">
+                <img src="assets/img/catalog/zapatos/itemimg-0323.webp" alt="Sneakers Vans del catálogo" width="600" height="750" loading="lazy" decoding="async">
+                <span class="sorteo-tag">2do ganador</span>
+              </div>
+              <div class="sorteo-prize-body">
+                <span class="sorteo-num">02</span>
+                <div>
+                  <h4>Outfit de 3 piezas</h4>
+                  <p>A tu elección</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="sorteo-prize">
+              <div class="sorteo-prize-media sorteo-prize-gift">
+                <div class="sorteo-gift" aria-hidden="true">
+                  <div class="sorteo-gift-top">
+                    <span>Cotton Store</span>
+                    <span class="sorteo-gift-chip"></span>
+                  </div>
+                  <div class="sorteo-gift-mid">
+                    <strong>$35</strong>
+                    <span>Gift card</span>
+                  </div>
+                  <div class="sorteo-gift-bottom">
+                    <span>VIP member</span>
+                    <span>2026 · 0029</span>
+                  </div>
+                </div>
+                <span class="sorteo-tag">3er ganador</span>
+              </div>
+              <div class="sorteo-prize-body">
+                <span class="sorteo-num">03</span>
+                <div>
+                  <h4>Gift card de $35</h4>
+                  <p>Para tu próximo estreno</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="sorteo-section" aria-labelledby="sorteoTicketsTitle">
+          <div class="sorteo-section-head">
+            <h3 id="sorteoTicketsTitle">Tickets por compras</h3>
+            <span>Al contado</span>
+          </div>
+          <p class="sorteo-note"><span class="sorteo-ping" aria-hidden="true"></span> Participa con una compra mínima de <strong>$30 al contado</strong>.</p>
+          <ul class="sorteo-tickets">
+            <li class="sorteo-ticket">
+              <p class="sorteo-ticket-buy">+$30</p>
+              <p class="sorteo-ticket-qty"><span aria-hidden="true">→</span> 1 <em>ticket</em></p>
+            </li>
+            <li class="sorteo-ticket">
+              <p class="sorteo-ticket-buy">+$50</p>
+              <p class="sorteo-ticket-qty"><span aria-hidden="true">→</span> 2 <em>tickets</em></p>
+            </li>
+            <li class="sorteo-ticket">
+              <p class="sorteo-ticket-buy">+$80</p>
+              <p class="sorteo-ticket-qty"><span aria-hidden="true">→</span> 4 <em>tickets</em></p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="sorteo-section" aria-labelledby="sorteoStepsTitle">
+          <div class="sorteo-section-head">
+            <h3 id="sorteoStepsTitle">Cómo participar</h3>
+            <span>2 pasos</span>
+          </div>
+          <div class="sorteo-steps">
+            <article class="sorteo-step">
+              <span class="sorteo-step-num">01</span>
+              <div>
+                <span class="sorteo-chip">Obligatorio</span>
+                <h4>Seguirnos en todas nuestras redes</h4>
+                <p>Síguenos como <strong>@cottonstore.ven</strong> en Instagram, TikTok y Facebook.</p>
+                <div class="sorteo-socials">
+                  <a href="https://www.instagram.com/cottonstore.ven/" target="_blank" rel="noopener" aria-label="Instagram de Cotton Store"><svg class="icon" aria-hidden="true"><use href="#i-ig"/></svg></a>
+                  <a href="https://www.tiktok.com/@cottonstore.ven" target="_blank" rel="noopener" aria-label="TikTok de Cotton Store"><svg class="icon" aria-hidden="true"><use href="#i-tiktok"/></svg></a>
+                  <a href="https://www.facebook.com/people/Cotton-Store/100085036136711/" target="_blank" rel="noopener" aria-label="Facebook de Cotton Store"><svg class="icon" aria-hidden="true"><use href="#i-fb"/></svg></a>
+                </div>
+              </div>
+            </article>
+            <article class="sorteo-step">
+              <span class="sorteo-step-num">02</span>
+              <div>
+                <span class="sorteo-chip sorteo-chip-extra">Extra</span>
+                <h4>Sube tu compra a historias</h4>
+                <p>Sube una foto con tu compra ganadora a tus historias y etiquétanos para aumentar tus posibilidades de ganar.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <footer class="sorteo-foot">
+          <div class="sorteo-deadline">
+            <span>Válido hasta</span>
+            <strong>23 de diciembre de 2026</strong>
+          </div>
+          <div class="sorteo-actions">
+            <a class="btn btn-solid sorteo-catalog" href="catalogo.html">
+              Ver catálogo para participar
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </a>
+            <a class="btn btn-outline-light" href="https://wa.me/584120522641?text=Hola%20Cotton%20Store%20%F0%9F%91%8B%20Quiero%20informaci%C3%B3n%20sobre%20el%20Sorteo%20Navide%C3%B1o%202026." target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-wa"/></svg>
+              Consultar por WhatsApp
+            </a>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/js/catalog-data.js" defer></script>
   <script src="assets/js/home.js" defer></script>
+  <script src="assets/js/sorteo.js" defer></script>
 </body>
 </html>
