@@ -1,16 +1,15 @@
 /* =========================================================
    COTTON STORE — datos del catálogo
-   El catálogo vive en Supabase: al publicar una pieza aparece
+   El catálogo vive en Cloudflare: al publicar una pieza aparece
    al instante, sin esperar la recompilación de GitHub Pages.
-   Si Supabase o la red fallan se usa la copia guardada en el
+   Si Cloudflare o la red fallan se usa la copia guardada en el
    navegador y, como último recurso, el JSON del repositorio.
    ========================================================= */
 (() => {
   "use strict";
 
-  const SB_URL = "https://ggehmhtlruvszuqgqhvc.supabase.co";
-  const SB_KEY = "sb_publishable_6GA6Olv0U_g6z1gkqv9YxA_X3Ei4cGu";
-  const REMOTE = `${SB_URL}/rest/v1/catalog_doc?id=eq.main&select=data`;
+  const CF_API = "https://cotton-store.cottonstore.workers.dev";
+  const REMOTE = `${CF_API}/api/catalog`;
   const FALLBACK = "assets/data/catalog.json";
   const CACHE_KEY = "cs_catalog_v1";
   const TIMEOUT = 9000;
@@ -53,14 +52,13 @@
     }
   }
 
-  async function fromSupabase() {
+  async function fromCloudflare() {
     const res = await withTimeout(REMOTE, {
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+      headers: { Accept: "application/json" },
       cache: "no-store"
     });
-    if (!res.ok) throw new Error(`Supabase respondió ${res.status}`);
-    const rows = await res.json();
-    const data = rows && rows[0] && rows[0].data;
+    if (!res.ok) throw new Error(`Cloudflare respondió ${res.status}`);
+    const data = await res.json();
     if (!isValid(data)) throw new Error("El catálogo llegó vacío");
     return data;
   }
@@ -75,7 +73,7 @@
 
   async function load() {
     try {
-      const data = await fromSupabase();
+      const data = await fromCloudflare();
       writeCache(data);
       return data;
     } catch (err) {
@@ -89,5 +87,5 @@
     }
   }
 
-  window.CS_DATA = Object.freeze({ load, fromSupabase, fromFile });
+  window.CS_DATA = Object.freeze({ load, fromCloudflare, fromSupabase: fromCloudflare, fromFile });
 })();

@@ -1,0 +1,13 @@
+name = "cotton-store"
+main = "worker.js"
+compatibility_date = "2026-12-21"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cotton-store"
+database_id = "deb2dc88-500c-44b0-9a91-db85b21228c0"
+
+[[kv_namespaces]]
+binding = "IMAGES"
+id = "e9b298aaa2a5480088a05bc871c49e23"

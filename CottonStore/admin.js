@@ -17,13 +17,9 @@ const SITE = "https://cyt3rto0ls.github.io/cotton-store";
 const SHARE_PAGE_DIR = "p";
 const SHARE_IMG_DIR = "assets/img/share";
 const UPLOAD_CONCURRENCY = 5;
-// Supabase: catálogo y fotos se publican al instante (sin recompilar Pages)
-const SB_URL = "https://ggehmhtlruvszuqgqhvc.supabase.co";
-const SB_KEY = "sb_publishable_6GA6Olv0U_g6z1gkqv9YxA_X3Ei4cGu";
-const SB_BUCKET = "catalog";
-const SB_DOC = "main";
-const SB_EMAIL = "panel@cottonstore.local";
-const SB_SESSION_KEY = "cs_admin_sb_v1";
+// Cloudflare: catálogo (D1) y fotos (KV) se publican al instante (sin recompilar Pages)
+const CF_API = "https://cotton-store.cottonstore.workers.dev";
+const CF_MEDIA = `${CF_API}/media`;
 
 const CAT_META = {
   franelas:   { prefix: "FR", order: 1,  singular: "Franela" },
@@ -363,7 +359,6 @@ async function handleLogin(event) {
   try {
     const token = await unlockPanel(user, password);
     setSessionToken(token);
-    await sbLogin(password);
     await openPanel();
     el.loginPass.value = "";
     el.loginError.hidden = true;
@@ -389,7 +384,6 @@ async function handleLogin(event) {
 function logout() {
   if (state.saving) return;
   setSessionToken("");
-  sbSaveSession(null);
   state.data = null;
   state.headSha = "";
   state.editing = null;
@@ -402,10 +396,10 @@ function logout() {
 
 function describeError(err) {
   if (!navigator.onLine) return "Sin conexión. Revisa tu internet e intenta de nuevo.";
-  if (err && err.supabase) {
+  if (err && err.cloudflare) {
     if (err.status === 401 || err.status === 403) return "La sesión del panel caducó. Vuelve a entrar.";
-    if (err.status === 404) return "No se encontró el catálogo en Supabase.";
-    return err.message || "Supabase rechazó la operación.";
+    if (err.status === 404) return "No se encontró el catálogo en Cloudflare.";
+    return err.message || "Cloudflare rechazó la operación.";
   }
   if (err && err.status === 401) return "La sesión con GitHub no es válida. Vuelve a entrar.";
   if (err && err.status === 403) return "GitHub rechazó la operación. Puede ser el límite de peticiones o permisos del token.";
@@ -453,111 +447,34 @@ async function api(path, options = {}) {
   return response.json();
 }
 
-/* ---------------- Supabase (catálogo y fotos) ---------------- */
+/* ---------------- Cloudflare (catálogo y fotos) ---------------- */
 
-function sbSaveSession(session) {
-  state.sb = session;
-  try {
-    if (session) sessionStorage.setItem(SB_SESSION_KEY, JSON.stringify(session));
-    else sessionStorage.removeItem(SB_SESSION_KEY);
-  } catch {
-    /* sessionStorage bloqueado: la sesión vive solo en memoria */
-  }
-}
-
-function sbStoredSession() {
-  try {
-    const raw = sessionStorage.getItem(SB_SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function sbError(status, message) {
+function cfError(status, message) {
   const err = new Error(message);
   err.status = status;
-  err.supabase = true;
+  err.cloudflare = true;
   return err;
 }
 
-async function sbAuth(path, body) {
-  let response;
-  try {
-    response = await fetch(`${SB_URL}/auth/v1/${path}`, {
-      method: "POST",
-      headers: { apikey: SB_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-  } catch {
-    throw sbError(0, "No se pudo conectar con Supabase. Revisa tu conexión.");
-  }
-  let data = null;
-  try {
-    data = await response.json();
-  } catch {
-    /* sin cuerpo */
-  }
-  if (!response.ok) {
-    throw sbError(
-      response.status,
-      (data && (data.msg || data.error_description || data.message || data.error)) || "Supabase rechazó el acceso."
-    );
-  }
-  return data;
-}
-
-// Abre (o crea la primera vez) la sesión del panel en Supabase con la misma
-// clave del panel. La cuenta vive solo en este proyecto y sirve para escribir.
-async function sbLogin(password) {
-  const credentials = { email: SB_EMAIL, password: `cottonstore|${password}` };
-  let data = null;
-  try {
-    data = await sbAuth("token?grant_type=password", credentials);
-  } catch (err) {
-    if (err.status !== 400 && err.status !== 401) throw err;
-    try {
-      await sbAuth("signup", credentials);
-    } catch {
-      /* la cuenta ya existía */
-    }
-    data = await sbAuth("token?grant_type=password", credentials);
-  }
-  sbSaveSession({ access: data.access_token, refresh: data.refresh_token });
-}
-
-async function sbRefresh() {
-  const current = state.sb || sbStoredSession();
-  if (!current || !current.refresh) {
-    throw sbError(401, "La sesión del panel caducó. Vuelve a entrar.");
-  }
-  const data = await sbAuth("token?grant_type=refresh_token", { refresh_token: current.refresh });
-  sbSaveSession({ access: data.access_token, refresh: data.refresh_token });
-}
-
-async function sbRequest(path, options = {}, retried = false) {
-  const token = (state.sb && state.sb.access) || SB_KEY;
-  const headers = { apikey: SB_KEY, Authorization: `Bearer ${token}`, ...(options.headers || {}) };
+async function cfRequest(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (state.sessionToken) headers.Authorization = `Bearer ${state.sessionToken}`;
   if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
   let response;
   try {
-    response = await fetch(`${SB_URL}${path}`, { ...options, headers, cache: "no-store" });
+    response = await fetch(`${CF_API}${path}`, { ...options, headers, cache: "no-store" });
   } catch {
-    throw sbError(0, "No se pudo conectar con Supabase. Revisa tu conexión.");
-  }
-  if (response.status === 401 && !retried) {
-    await sbRefresh();
-    return sbRequest(path, options, true);
+    throw cfError(0, "No se pudo conectar con Cloudflare. Revisa tu conexión.");
   }
   if (!response.ok) {
     let detail = "";
     try {
       const body = await response.json();
-      detail = body && (body.message || body.error_description || body.error);
+      detail = body && (body.message || body.error);
     } catch {
       /* respuesta sin JSON */
     }
-    throw sbError(response.status, detail || `Supabase respondió ${response.status}.`);
+    throw cfError(response.status, detail || `Cloudflare respondió ${response.status}.`);
   }
   if (response.status === 204) return null;
   const text = await response.text();
@@ -565,15 +482,14 @@ async function sbRequest(path, options = {}, retried = false) {
 }
 
 function storageUrl(path) {
-  return `${SB_URL}/storage/v1/object/public/${SB_BUCKET}/${path}`;
+  return `${CF_MEDIA}/${path}`;
 }
 
 async function uploadPhoto(path, blob) {
-  await sbRequest(`/storage/v1/object/${SB_BUCKET}/${path}`, {
+  await cfRequest(`/api/media/${path}`, {
     method: "POST",
     headers: {
-      "Content-Type": blob.type || "application/octet-stream",
-      "x-upsert": "true"
+      "Content-Type": blob.type || "application/octet-stream"
     },
     body: blob
   });
@@ -581,8 +497,7 @@ async function uploadPhoto(path, blob) {
 }
 
 async function loadCatalog() {
-  const rows = await sbRequest(`/rest/v1/catalog_doc?id=eq.${SB_DOC}&select=data`);
-  const data = rows && rows[0] && rows[0].data;
+  const data = await cfRequest("/api/catalog");
   if (!data || !Array.isArray(data.items) || !Array.isArray(data.categories)) {
     throw new Error("El catálogo no se pudo leer. Revisa la conexión y recarga.");
   }
@@ -590,10 +505,9 @@ async function loadCatalog() {
 }
 
 async function saveCatalogDoc(data) {
-  await sbRequest(`/rest/v1/catalog_doc?id=eq.${SB_DOC}`, {
-    method: "PATCH",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ data, updated_at: new Date().toISOString() })
+  await cfRequest("/api/catalog", {
+    method: "PUT",
+    body: JSON.stringify(data)
   });
 }
 
@@ -2452,26 +2366,17 @@ async function boot() {
     return;
   }
   const stored = getStoredToken();
-  const sbStored = sbStoredSession();
-  if (!stored || !sbStored) {
-    if (stored) showLogin("Vuelve a entrar para publicar.");
-    else el.loginUser.focus();
+  if (!stored) {
+    el.loginUser.focus();
     return;
   }
   state.sessionToken = stored;
-  state.sb = sbStored;
   try {
     await openPanel();
   } catch (err) {
-    try {
-      await sbRefresh();
-      await openPanel();
-    } catch {
-      sbSaveSession(null);
-      setSessionToken("");
-      state.sessionToken = "";
-      showLogin(describeError(err));
-    }
+    setSessionToken("");
+    state.sessionToken = "";
+    showLogin(describeError(err));
   }
 }
 
