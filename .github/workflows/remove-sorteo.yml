@@ -1,0 +1,75 @@
+name: Quitar sorteo navideño
+
+on:
+  schedule:
+    # 24 dic 01:00 UTC = 23 dic 21:00 hora de Venezuela (UTC-4)
+    - cron: '0 1 24 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  remove:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Eliminar sorteo del inicio, CSS y archivos
+        run: |
+          python3 - <<'PY'
+          import os, re, shutil
+
+          index = 'index.html'
+          if os.path.exists(index):
+              s = open(index, encoding='utf-8').read()
+              s = re.sub(r'[ \t]*<button class="btn btn-outline-light sorteo-btn".*?</button>\r?\n', '', s, flags=re.S)
+              s = re.sub(r'[ \t]*<!-- Sorteo navideño -->.*?</div>\r?\n\r?\n(?=[ \t]*<script src="assets/js/catalog-data\.js")', '', s, flags=re.S)
+              s = re.sub(r'[ \t]*<script src="assets/js/sorteo\.js" defer></script>\r?\n', '', s)
+              open(index, 'w', encoding='utf-8').write(s)
+
+          css = 'assets/css/styles.css'
+          if os.path.exists(css):
+              c = open(css, encoding='utf-8').read()
+              i = c.find('/* ---------- 21. Sorteo navideño ---------- */')
+              if i != -1:
+                  c = c[:i].rstrip() + '\n'
+                  open(css, 'w', encoding='utf-8').write(c)
+
+          for path in ('assets/js/sorteo.js', 'assets/img/sorteo'):
+              if os.path.isdir(path):
+                  shutil.rmtree(path)
+              elif os.path.exists(path):
+                  os.remove(path)
+          PY
+
+      - name: Guardar cambios
+        run: |
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
+            echo "El sorteo ya no está; no hay cambios."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A index.html assets/css/styles.css assets/js/sorteo.js assets/img/sorteo
+          git commit -m "Sorteo: elimina automáticamente el sorteo navideño"
+          git push
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

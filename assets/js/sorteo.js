@@ -6,9 +6,17 @@
   "use strict";
 
   const modal = document.getElementById("sorteoModal");
-  if (!modal) return;
-
   const trigger = document.getElementById("sorteoOpen");
+
+  // El sorteo termina el 23 de diciembre de 2026 a las 9:00 p. m. (hora de Venezuela, UTC-4).
+  const DEADLINE = Date.parse("2026-12-24T01:00:00Z");
+  if (Date.now() >= DEADLINE) {
+    if (modal) modal.remove();
+    if (trigger) trigger.remove();
+    return;
+  }
+
+  if (!modal) return;
   const closeBtn = document.getElementById("sorteoClose");
   const panel = modal.querySelector(".sorteo-panel");
   const scroller = modal.querySelector(".sorteo-scroll");
